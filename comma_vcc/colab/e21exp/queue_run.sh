@@ -9,4 +9,4 @@ while read -r name args; do
   # shellcheck disable=SC2086
   bash run_variant.sh "$name" $args || echo "{\"name\": \"$name\", \"error\": 1}"
 done < "$1"
-echo "QUEUE_DONE $1"
+echo "QUEUE_DONE $1"; touch "/content/e21/$(basename "$1" .txt).done"
