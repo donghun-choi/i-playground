@@ -1,4 +1,4 @@
-"""실험 공용 도구: 경로, 평가 네트워크, GT 캐시.
+"""lab 공용 도구: 경로, 평가 네트워크, GT 캐시, 평가 경로 근사 (fine_q), 렌더러 불러오기.
 
 평가 네트워크는 1164x874 프레임을 받자마자 512x384 로 bilinear 축소한다.
 그래서 실험은 대부분 '네트워크가 보는 512x384 float 이미지' 공간에서 한다.
@@ -67,6 +67,32 @@ def downsample(frames_u8: torch.Tensor) -> torch.Tensor:
     return F.interpolate(x, size=(SH, SW), mode="bilinear")
 
 
+def fine_q(x: torch.Tensor) -> torch.Tensor:
+    """(N,3,384,512) float → expand_fine 으로 원해상도 uint8 을 만든 뒤 평가 코드가 다시 축소한 값 (원해상도를 만들지 않고 바로).
+
+    fine_blocks 와 같은 선택: 기준값 + 위치별 256 조합 가중합 중 가장 가까운 것. 평가 경로와 1e-4 이내로 같다.
+    """
+    from model import _table
+
+    if x.shape[0] > 16:  # 중간 텐서가 (P, n*3) int64 라서 나눠서
+        return torch.cat([fine_q(x[i : i + 16]) for i in range(0, x.shape[0], 16)])
+    ss, _ = _table()
+    ss = ss.to(x.device)
+    n = x.shape[0]
+    xf = x.detach().permute(2, 3, 0, 1).reshape(SH * SW, n * 3)
+    base = xf.floor().clamp(1, 253)
+    r = (xf - base).contiguous()
+    j = torch.searchsorted(ss, r).clamp(1, 255)
+    lo, hi = ss.gather(1, j - 1), ss.gather(1, j)
+    v = torch.where((r - lo).abs() <= (hi - r).abs(), lo, hi)
+    return (base + v).reshape(SH, SW, n, 3).permute(2, 3, 0, 1).contiguous()
+
+
+def fine_q_ste(x: torch.Tensor) -> torch.Tensor:
+    """앞으로는 fine_q, 뒤로는 그대로 (STE)."""
+    return x + (fine_q(x) - x).detach()
+
+
 def yuv6(rgb: torch.Tensor) -> torch.Tensor:
     """frame_utils.rgb_to_yuv6 와 같은 수식인데 미분 가능 (원본은 no_grad + in-place)."""
     R, G, B = rgb[:, 0], rgb[:, 1], rgb[:, 2]
@@ -91,6 +117,29 @@ def pose_out(net, even, odd) -> torch.Tensor:
 
 def seg_logits(net, odd) -> torch.Tensor:
     return net.segnet(odd)
+
+
+def parse_widths(s: str | None) -> tuple:
+    """'24,32,40' → (24, 32, 40). None 이면 기본 (16, 24, 32)."""
+    return tuple(int(v) for v in s.split(",")) if s else (16, 24, 32)
+
+
+def quantize_roundtrip(G, bits: int) -> None:
+    """렌더러 가중치를 pack_state(bits) 저장/복원 왕복 값으로 바꾼다 (inflate 와 같은 가중치로 평가/피팅하기 위해)."""
+    from model import pack_state, unpack_state
+
+    G.load_state_dict(unpack_state(pack_state(G.state_dict(), bits), G.state_dict()))
+
+
+def load_renderer(path, widths, bits: int = 0, device="cpu"):
+    """학습 결과 → inflate 와 같은 가중치의 렌더러. bits = 0 이면 이미 양자화된 가중치 (self-compression export) 그대로."""
+    from model import Renderer
+
+    G = Renderer(*widths)
+    G.load_state_dict(torch.load(path, map_location="cpu"))
+    if bits:
+        quantize_roundtrip(G, bits)
+    return G.eval().to(device)
 
 
 def gt_frames():

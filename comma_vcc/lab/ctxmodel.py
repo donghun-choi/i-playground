@@ -1,11 +1,10 @@
-"""seg 맵 계층 부호화용 학습 문맥 모델 (float 학습 → 비트 수 추정).
+"""seg 맵 문맥 CNN 학습 (float 학습, 손실 = 보낼 칸의 교차 엔트로피 = 비트 수). 정수화는 build_archive.quantize_ctxnet.
 
-패스 (stride s, h=s/2):
-  A: stride-h 격자에서 (홀,홀) 칸. 아는 것: (짝,짝) 칸 = stride-s 격자 전체.
-  B: 한쪽만 홀수인 칸. 아는 것: (짝,짝) + (홀,홀).
-입력 (stride-h 격자 해상도):
-  현재 맵 one-hot × known(5) + known(1) + 이전 맵 클래스 비율(5) + 전전 맵 비율(5) + is_A(1) + 레벨 one-hot(5) = 22
-출력: 각 칸 5클래스 logits. 손실은 target 칸에서만.
+패스·입력 23채널은 segcodec.py (A1 → A2 → B, 레벨 32..2). 출력: 각 칸 5클래스 logits.
+학습 샘플: 무작위 프레임·레벨·패스의 격자에서 crop. 레벨은 세밀할수록 자주 (비트가 몰려 있다).
+
+    python ctxmodel.py --ch 24 --layers 6 --dils 1,2,4,8,2,1 --steps 20000 --out ../cache/ctxnet.pt
+결과: {"sd": 평가용 state_dict, "dils"} (+ self-compression 이면 "wq" 정수 가중치·스케일, "float", "sc" 이어서 학습용)
 """
 
 from __future__ import annotations
@@ -25,23 +24,32 @@ import segcodec as sc  # noqa: E402
 LEVELS = sc.LEVELS
 K = sc.K
 C_IN = sc.C_IN
+PASSES = sc.PASSES
+
+
+_FI = sc.Inputs()
 
 
 def build_input(cur, prev, prev2, s: int, kind: str):
-    """디코더와 같은 정수 입력 (segcodec.build_input_q) 을 float (0..1) 로. cur/prev/prev2: (n,384,512) uint8 numpy."""
+    """디코더와 같은 입력 (segcodec.Inputs) 을 float (0..1) 로. cur/prev/prev2: (1,384,512) uint8 numpy (없으면 None).
+    → (입력, 보낼 칸 mask, 격자의 정답 클래스)"""
     h = s // 2
-    x = torch.from_numpy(sc.build_input_q(cur, prev, prev2, s, kind)).float() / sc.Q_IN
-    _, target = sc.masks(h, kind)
-    return x, torch.from_numpy(target), torch.from_numpy(cur[:, ::h, ::h].astype(np.int64))
+
+    def fr(m):
+        return _FI.fracs(None if m is None else torch.from_numpy(m), hs=(h,))
+
+    x = _FI.build(torch.from_numpy(cur), s, kind, fr(prev), fr(prev2)) / sc.Q_IN
+    return x, _FI.target[h, kind], torch.from_numpy(cur[:, ::h, ::h].astype(np.int64))
 
 
 class CtxNet(nn.Module):
-    def __init__(self, ch: int = 16, layers: int = 4, dils=None):
+    def __init__(self, ch: int = 16, layers: int = 4, dils=None, c_in: int = C_IN):
         super().__init__()
         dils = list(dils) if dils else [1] * layers
         assert len(dils) == layers
         self.dils = dils
-        mods = [nn.Conv2d(C_IN, ch, 3, padding=dils[0], dilation=dils[0]), nn.ReLU()]
+        self.c_in = c_in
+        mods = [nn.Conv2d(c_in, ch, 3, padding=dils[0], dilation=dils[0]), nn.ReLU()]
         for d in dils[1:]:
             mods += [nn.Conv2d(ch, ch, 3, padding=d, dilation=d), nn.ReLU()]
         mods += [nn.Conv2d(ch, K, 1)]
@@ -55,11 +63,37 @@ def load_ctx(path):
     """체크포인트 → (CtxNet, state_dict, dils). 예전 형식(state_dict 만)도 읽는다."""
     ck = torch.load(path)
     sd, dils = (ck["sd"], ck["dils"]) if "sd" in ck else (ck, None)
-    ch = sd["net.0.weight"].shape[0]
+    ch, c_in = sd["net.0.weight"].shape[:2]
     layers = sum(1 for k in sd if k.endswith(".weight")) - 1
-    m = CtxNet(ch, layers, dils)
+    m = CtxNet(ch, layers, dils, c_in)
     m.load_state_dict(sd)
     return m, sd, dils
+
+
+@torch.no_grad()
+def deepen_ctx(old: CtxNet, dils) -> CtxNet:
+    """old 의 dilation 목록에 층을 끼워 넣은 CtxNet (처음엔 같은 출력): 새 층은 항등 (가운데 탭 1, ReLU 뒤라 값이 그대로)."""
+    new = CtxNet(old.net[0].weight.shape[0], len(dils), dils, old.c_in)
+    convs_o = [m for m in old.net if isinstance(m, nn.Conv2d)]
+    convs_n = [m for m in new.net if isinstance(m, nn.Conv2d)]
+    j = 0
+    new.src = {}  # 새 conv 위치 → 옛 conv 위치 (self-compression 상태를 옮길 때)
+    for i, cn in enumerate(convs_n[:-1]):
+        if j < len(old.dils) and dils[i] == old.dils[j]:
+            cn.weight.copy_(convs_o[j].weight)
+            cn.bias.copy_(convs_o[j].bias)
+            new.src[i] = j
+            j += 1
+        else:
+            cn.weight.zero_()
+            cn.bias.zero_()
+            for c in range(cn.weight.shape[0]):
+                cn.weight[c, c, 1, 1] = 1.0
+    assert j == len(old.dils), "기존 dilation 이 순서대로 들어 있어야 한다"
+    convs_n[-1].weight.copy_(convs_o[-1].weight)
+    convs_n[-1].bias.copy_(convs_o[-1].bias)
+    new.src[len(convs_n) - 1] = len(convs_o) - 1
+    return new
 
 
 def fq_weights(model, bits: int) -> dict:
@@ -74,7 +108,17 @@ def fq_weights(model, bits: int) -> dict:
     return out
 
 
+def pad_input(sd: dict, c_in: int = C_IN) -> dict:
+    """첫 층 입력 채널을 c_in 으로 (새 채널 가중치 0 → 처음엔 같은 출력). 22채널 (A 패스를 나누기 전) 체크포인트에서 이어갈 때."""
+    sd = dict(sd)
+    w = sd["net.0.weight"]
+    if w.shape[1] < c_in:
+        sd["net.0.weight"] = torch.cat([w, w.new_zeros(w.shape[0], c_in - w.shape[1], *w.shape[2:])], 1)
+    return sd
+
+
 def frame_maps(seg, t):
+    """(현재, 이전, 전전) 맵 (없으면 None)."""
     return seg[t : t + 1], (seg[t - 1 : t] if t >= 1 else None), (seg[t - 2 : t - 1] if t >= 2 else None)
 
 
@@ -85,7 +129,7 @@ def eval_bits(model, seg, frames):
     for t in frames:
         cur, prev, prev2 = frame_maps(seg, t)
         for s in LEVELS:
-            for kind in "AB":
+            for kind in PASSES:
                 x, target, g = build_input(cur, prev, prev2, s, kind)
                 logp = F.log_softmax(model(x), 1)
                 nll = -logp.gather(1, g[:, None])[:, 0][:, target].sum().item() / math.log(2)
@@ -106,10 +150,13 @@ def main():
     ap.add_argument("--out", default=str(CACHE / "ctxnet.pt"))
     ap.add_argument("--init", default=None)
     ap.add_argument("--dils", default=None, help="층별 dilation, 예: 1,2,4,2,1")
+    ap.add_argument("--deepen-from", default=None, help="이 체크포인트 (self-compression 이면 float 가중치) 에 --dils 대로 항등 층을 끼워 시작")
     ap.add_argument("--self-compress", type=float, default=0.0,
                     help="> 0 이면 채널별 비트 수를 학습 (selfcomp.py, 시작 --sc-init-bits). 1.0 = 가중치 1비트 ≈ 스트림 1비트")
     ap.add_argument("--sc-init-bits", type=float, default=6.0)
     ap.add_argument("--sc-lr", type=float, default=1e-2)
+    ap.add_argument("--sc-rate", default="range", choices=("range", "laplace"),
+                    help="크기 손실: range = 채널별 비트 수 / laplace = 엔트로피 부호 (wcodec) 비트 추정. --init 에 self-compression 상태가 있으면 이어서")
     ap.add_argument("--qat-bits", type=int, default=0, help="> 0 이면 가중치를 이 비트 격자로 가짜 양자화해서 학습 (quantize_ctxnet 과 같은 출력 채널별 스케일)")
     args = ap.parse_args()
 
@@ -120,10 +167,18 @@ def main():
     rng = np.random.default_rng(0)
     _, seg, _ = load_gt()
     dils = [int(d) for d in args.dils.split(",")] if args.dils else None
+    align = 4  # 크롭 시작: 패스 패턴 (A1/A2 는 4칸 주기) 유지
     model = CtxNet(args.ch, args.layers, dils)
+    if args.deepen_from:
+        ckd = torch.load(args.deepen_from)
+        sdd = pad_input(ckd.get("float", ckd.get("sd", ckd)))
+        old = CtxNet(sdd["net.0.weight"].shape[0], len(ckd["dils"]), ckd["dils"])
+        old.load_state_dict(sdd)
+        model = deepen_ctx(old, dils)
+        print(f"dilation {old.dils} → {dils} 로 깊게 해서 시작", flush=True)
     if args.init:
         ck = torch.load(args.init)
-        model.load_state_dict(ck["sd"] if "sd" in ck else ck)
+        model.load_state_dict(pad_input(ck["sd"] if "sd" in ck else ck))
     print(f"ctxnet params {sum(p.numel() for p in model.parameters()):,}", flush=True)
     sc = None
     groups = [{"params": list(model.parameters()), "lr": args.lr}]
@@ -131,8 +186,19 @@ def main():
         from selfcomp import SelfCompress
 
         sc = SelfCompress(model, args.sc_init_bits)
+        if args.init and "sc" in ck and "float" in ck:  # self-compression 이어서: float 가중치 + 비트/스케일
+            model.load_state_dict(pad_input(ck["float"]))
+            sc.load_state_dict(ck["sc"])
+        if args.deepen_from and "sc" in ckd:  # 옮겨 온 층은 비트/스케일도 그대로, 끼운 항등 층만 새로
+            with torch.no_grad():
+                for i, j in model.src.items():
+                    for kind in ("e", "b"):
+                        getattr(sc, kind)[f"net__{2 * i}__weight"].copy_(ckd["sc"][f"{kind}.net__{2 * j}__weight"])
+            print(f"self-compression 상태 {len(model.src)} 층 옮김", flush=True)
         # 손실 = 대상 칸당 nats. 스트림 전체 비트 ≈ 손실/ln2 × 부호화 칸 수 (601장 × 384·512) → 가중치 1비트와 같은 값으로
         gamma = args.self_compress * 0.75 * sc.total / (601 * SH * SW / math.log(2))
+        if args.sc_rate == "laplace":
+            gamma = args.self_compress / (601 * SH * SW / math.log(2))
         groups.append({"params": list(sc.parameters()), "lr": args.sc_lr})
         print(f"self-compression: γ {gamma:.3g}, {sc.summary()}", flush=True)
     opt = torch.optim.Adam(groups)
@@ -147,16 +213,16 @@ def main():
         h = s // 2
         gh, gw = SH // h, SW // h
         loss_sum, n_sum = 0.0, 0
-        ts = rng.integers(0, 600, 4)
+        ts = rng.integers(0, len(seg), 4)
         xs, tg, gs = [], [], []
         for t in ts:
             cur, prev, prev2 = frame_maps(seg, int(t))
-            kind = "A" if rng.random() < 0.5 else "B"
+            kind = PASSES[int(rng.integers(len(PASSES)))]
             x, target, g = build_input(cur, prev, prev2, s, kind)
             c = min(args.crop, gh, gw)
-            # 크롭 시작은 짝수 칸 (A/B 패턴 유지)
-            i0 = int(rng.integers(0, (gh - c) // 2 + 1)) * 2
-            j0 = int(rng.integers(0, (gw - c) // 2 + 1)) * 2
+            # 크롭 시작은 패턴 주기의 배수 (A/B 패턴 유지)
+            i0 = int(rng.integers(0, (gh - c) // align + 1)) * align
+            j0 = int(rng.integers(0, (gw - c) // align + 1)) * align
             xs.append(x[:, :, i0 : i0 + c, j0 : j0 + c])
             tg.append(target[i0 : i0 + c, j0 : j0 + c].expand(1, c, c))
             gs.append(g[:, i0 : i0 + c, j0 : j0 + c])
@@ -172,7 +238,7 @@ def main():
         nll = F.cross_entropy(logits, g, reduction="none")[tmask]
         loss = nll.mean()
         if sc is not None:
-            loss = loss + gamma * sc.bits_per_weight()
+            loss = loss + gamma * (sc.rate_bits(model) if args.sc_rate == "laplace" else sc.bits_per_weight())
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -196,7 +262,9 @@ def main():
             print(f"step {step}: {bpf:.0f} B/frame (coarse 제외) ({time.time() - t0:.0f}s) "
                   + " ".join(f"{k}:{v / 8 / len(eval_frames):.0f}" for k, v in tot.items()), flush=True)
             if sc is not None:
-                print(f"   {sc.summary()}", flush=True)
+                with torch.no_grad():
+                    est = sc.rate_bits(model).item() / 8
+                print(f"   {sc.summary()}, 가중치 엔트로피 추정 {est:,.0f} B", flush=True)
                 viz.log(step, bits_per_weight=sc.bits_per_weight().item())
                 torch.save({"sd": emodel.state_dict(), "dils": model.dils, "wq": wq,
                             "float": model.state_dict(), "sc": sc.state_dict()}, args.out)
