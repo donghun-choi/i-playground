@@ -10,6 +10,7 @@
 """
 
 import json
+import os
 import struct
 import sys
 import time
@@ -111,6 +112,14 @@ again = encode_carrier(head, rho, q0.copy())
 print(f"carrier 재부호화: {len(again)} B (원래 {len(parts['carrier'])} B, 같은 바이트 {again == parts['carrier']})", flush=True)
 _, _, qchk, _, _ = decode_knobs(again)
 assert np.array_equal(qchk, q0), "carrier 부호기 왕복 실패"
+# 간격 바꾸기 (환경변수 TZMUL, KMUL): 헤더의 간격만 바꾸고 원래 실수값을 새 격자로 반올림 → 디코더는 그대로
+TZMUL, KMUL = float(os.environ.get("TZMUL", "1")), float(os.environ.get("KMUL", "1"))
+if TZMUL != 1 or KMUL != 1:
+    x0 = dequant(q0, tz_step, step)
+    tz_step, step = np.float32(tz_step * TZMUL), np.float32(step * KMUL)
+    q0 = np.round(x0 / np.array([tz_step] + [step] * (x0.shape[1] - 1), np.float32)).astype(np.int64)
+    head = D.dz_motion.HEAD.pack(len(q0), float(tz_step), float(step))
+    print(f"간격 tz x{TZMUL}, 나머지 x{KMUL}: carrier {len(encode_carrier(head, rho, q0.copy()))} B (재피팅 전)", flush=True)
 
 maps = torch.from_numpy(np.fromfile(MAPS, np.uint8).reshape(600, EH, EW))
 semantic = D.dz_render.decode(parts["renderer"]).eval().to(dev)
