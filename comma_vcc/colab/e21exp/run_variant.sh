@@ -7,7 +7,7 @@ set -euo pipefail
 E=/content/e21
 NAME="${1:?NAME}"; shift
 V="$E/var/$NAME"
-rm -rf "$V" && cp -r "$E/base" "$V"
+mkdir -p "$E/var" && rm -rf "$V" && cp -r "$E/base" "$V"
 for expr in "$@"; do sed -i -E "$expr" "$V/e21_codec.py"; done
 diff -u "$E/base/e21_codec.py" "$V/e21_codec.py" > "$V/patch.diff" || true
 t0=$(date +%s)
