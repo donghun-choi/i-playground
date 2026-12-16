@@ -8,7 +8,26 @@ E=/content/e21
 NAME="${1:?NAME}"; shift
 V="$E/var/$NAME"
 mkdir -p "$E/var" && rm -rf "$V" && cp -r "$E/base" "$V"
-for expr in "$@"; do sed -i -E "$expr" "$V/e21_codec.py"; done
+# 인자: "P:key=value" = encoder_params.txt 값 바꾸기, "M:k" = off 마스크 비트 k 뒤집기, 나머지 = e21_codec.py 에 sed 식
+for expr in "$@"; do
+  case "$expr" in
+    P:*|M:*) python3 - "$V/encoder_params.txt" "$expr" <<'PY'
+import sys
+path, arg = sys.argv[1], sys.argv[2]
+kv = dict(t.split("=", 1) for t in open(path).read().split())
+if arg.startswith("P:"):
+    k, v = arg[2:].split("=", 1)
+    assert k in kv, f"없는 파라미터 {k}"
+    kv[k] = v
+else:
+    kv["off"] = str(int(kv["off"]) ^ (1 << int(arg[2:])))
+open(path, "w").write("\n".join(f"{k}={v}" for k, v in kv.items()) + "\n")
+PY
+    ;;
+    *) sed -i -E "$expr" "$V/e21_codec.py" ;;
+  esac
+done
+diff -u "$E/base/encoder_params.txt" "$V/encoder_params.txt" > "$V/params.diff" || true
 diff -u "$E/base/e21_codec.py" "$V/e21_codec.py" > "$V/patch.diff" || true
 t0=$(date +%s)
 (cd "$V" && TCM_LIB="$E/tcm_row.so" /content/challenge/.venv/bin/python e21_codec.py encode --frames "${FRAMES:-600}" \
