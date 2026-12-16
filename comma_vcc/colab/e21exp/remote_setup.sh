@@ -12,6 +12,12 @@ mkdir -p "$E"
 git -C "$CH" fetch -q --depth 1 -f origin pull/158/head:pr158
 rm -rf "$E/base" && mkdir -p "$E/base"
 git -C "$CH" archive pr158 submissions/tcm_online_nn | tar -x -C "$E/base" --strip-components=2
+for f in videos/0.mkv models/segnet.safetensors models/posenet.safetensors; do   # LFS (평가용)
+  oid="$(git -C "$CH" show "HEAD:$f" | sed -n 's/^oid sha256://p')"
+  if [ -f "$CH/$f" ] && [ "$(sha256sum "$CH/$f" | cut -d' ' -f1)" = "$oid" ]; then continue; fi
+  curl -sSfL -o "$CH/$f.tmp" "https://media.githubusercontent.com/media/$REPO/master/$f" && mv "$CH/$f.tmp" "$CH/$f"
+  [ "$(sha256sum "$CH/$f" | cut -d' ' -f1)" = "$oid" ] || { echo "해시 불일치: $f" >&2; exit 1; }
+done
 command -v uv >/dev/null || pip install -q uv
 (cd "$CH" && uv sync -q --group cu128)
 MARCH=x86-64
