@@ -1,0 +1,65 @@
+Archive:  ./submissions/tcm_online_nn/archive.zip
+ extracting: ./submissions/tcm_online_nn/archive/p  
+[inflate] cc cc -O3 -march=x86-64-v3 -funroll-loops -std=c11 -ffp-contract=off -> /tmp/tmp.EEODSaPClE/tcm_row.so
+/content/i-playground/comma_vcc/challenge/.venv/lib/python3.11/site-packages/torch/backends/cuda/__init__.py:131: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  return torch._C._get_cublas_allow_tf32()
+W1216 01:48:27.106000 6309 torch/_inductor/utils.py:1558] [6/0] Not enough SMs to use max_autotune_gemm mode
+[dec]    0 cnn 57609.8 B loss nan nk 1 |     58s  begin 50 rows_gpu 0 rows_tcm 1 end 7 wait_train 0 launch 0
+[dec]   25 cnn   356.3 B loss 0.068 nk 3 |    180s  begin 52 rows_gpu 13 rows_tcm 24 end 22 wait_train 4 launch 64
+[dec]   50 cnn   319.0 B loss 0.065 nk 0 |    244s  begin 55 rows_gpu 26 rows_tcm 51 end 33 wait_train 7 launch 72
+[dec]   75 cnn   498.0 B loss 0.089 nk 0 |    304s  begin 57 rows_gpu 39 rows_tcm 77 end 45 wait_train 11 launch 75
+[dec]  100 cnn   868.4 B loss 0.047 nk 0 |    360s  begin 59 rows_gpu 50 rows_tcm 98 end 61 wait_train 15 launch 77
+[dec]  125 cnn   408.3 B loss 0.113 nk 1 |    398s  begin 61 rows_gpu 61 rows_tcm 118 end 65 wait_train 15 launch 78
+[dec]  150 cnn   553.7 B loss 0.075 nk 0 |    439s  begin 63 rows_gpu 71 rows_tcm 139 end 68 wait_train 15 launch 82
+[dec]  175 cnn   521.7 B loss 0.090 nk 0 |    477s  begin 65 rows_gpu 81 rows_tcm 160 end 72 wait_train 15 launch 83
+[dec]  200 cnn   365.0 B loss 0.025 nk 0 |    514s  begin 67 rows_gpu 92 rows_tcm 180 end 76 wait_train 15 launch 83
+[dec]  225 cnn   347.3 B loss 0.102 nk 0 |    553s  begin 69 rows_gpu 102 rows_tcm 202 end 80 wait_train 15 launch 84
+[dec]  250 cnn   337.6 B loss 0.037 nk 0 |    589s  begin 71 rows_gpu 113 rows_tcm 221 end 84 wait_train 15 launch 84
+[dec]  275 cnn   393.2 B loss 0.099 nk 0 |    623s  begin 73 rows_gpu 123 rows_tcm 239 end 87 wait_train 15 launch 84
+[dec]  300 cnn   440.1 B loss 0.085 nk 0 |    659s  begin 75 rows_gpu 133 rows_tcm 258 end 91 wait_train 15 launch 86
+[dec]  325 cnn   424.4 B loss 0.065 nk 0 |    693s  begin 77 rows_gpu 141 rows_tcm 277 end 94 wait_train 15 launch 86
+[dec]  350 cnn   266.5 B loss 0.050 nk 0 |    726s  begin 79 rows_gpu 149 rows_tcm 297 end 98 wait_train 15 launch 87
+[dec]  375 cnn   256.6 B loss 0.064 nk 0 |    760s  begin 80 rows_gpu 156 rows_tcm 317 end 102 wait_train 15 launch 87
+[dec]  400 cnn   304.1 B loss 0.059 nk 0 |    793s  begin 82 rows_gpu 164 rows_tcm 336 end 105 wait_train 15 launch 87
+[dec]  425 cnn   383.4 B loss 0.109 nk 0 |    826s  begin 84 rows_gpu 172 rows_tcm 355 end 109 wait_train 15 launch 87
+[dec]  450 cnn   423.3 B loss 0.085 nk 0 |    859s  begin 86 rows_gpu 180 rows_tcm 375 end 112 wait_train 15 launch 87
+[dec]  475 cnn   461.7 B loss 0.096 nk 3 |    896s  begin 88 rows_gpu 188 rows_tcm 395 end 116 wait_train 15 launch 90
+[dec]  500 cnn   432.1 B loss 0.091 nk 4 |    930s  begin 90 rows_gpu 195 rows_tcm 416 end 120 wait_train 15 launch 91
+[dec]  525 cnn   456.8 B loss 0.102 nk 2 |    968s  begin 92 rows_gpu 203 rows_tcm 436 end 124 wait_train 15 launch 95
+[dec]  550 cnn   472.1 B loss 0.154 nk 6 |   1003s  begin 94 rows_gpu 211 rows_tcm 456 end 127 wait_train 15 launch 96
+[dec]  575 cnn   456.3 B loss 0.135 nk 0 |   1037s  begin 96 rows_gpu 218 rows_tcm 476 end 131 wait_train 15 launch 98
+[dec]  599 cnn   414.4 B loss 0.094 nk 1 |   1070s  begin 98 rows_gpu 226 rows_tcm 494 end 134 wait_train 15 launch 99
+[dec] 600 maps in 1071s (1.784 s/frame); tokens sha bb4e302afd794a98; begin 98.1 rows_gpu 225.6 rows_tcm 494.2 end 134.0 wait_train 15.2 launch 99.5
+{"frames": 600, "sec": 1070.5, "sha": "bb4e302afd794a98d8d20f1fbf2790e6ca427a8a1610dc48adaf173ec85aac40", "begin": 98.1, "rows_gpu": 225.6, "rows_tcm": 494.2, "end": 134.0, "wait_train": 15.2, "launch": 99.5}
+[e21] decoded 600 maps in 1088.5 s, token sha256 bb4e302afd794a98 OK
+[e21] render overlapped (worker busy 251.2 s), tail after decode 0.3 s -> /content/i-playground/comma_vcc/challenge/submissions/tcm_online_nn/inflated/0.raw 3,662,409,600 B
+[e21] TIMING decode 1088.5 s | render tail 0.3 s | total 1090.5 s
+
+real	18m22.842s
+user	20m0.528s
+sys	0m54.062s
+[inflate] done: /content/i-playground/comma_vcc/challenge/submissions/tcm_online_nn/inflated/0.raw 3662409600 B
+All videos inflated to ./submissions/tcm_online_nn/inflated
+=== Evaluation config ===
+  batch_size: 16
+  device: cuda
+  num_threads: 2
+  prefetch_queue_depth: 4
+  report: submissions/tcm_online_nn/report.txt
+  seed: 1234
+  submission_dir: submissions/tcm_online_nn
+  uncompressed_dir: /content/i-playground/comma_vcc/challenge/videos
+  video_names_file: /content/i-playground/comma_vcc/challenge/public_test_video_names.txt
+DaliVideoDataset on rank 0 with 1 files.
+TensorVideoDataset on rank 0 with 1 files.
+0it [00:00, ?it/s]/content/i-playground/comma_vcc/challenge/frame_utils.py:232: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:206.)
+  frames = torch.from_numpy(mm)  # (N, H, W, C), shares mmap memory
+1it [00:08,  8.04s/it]2it [00:08,  3.50s/it]3it [00:08,  2.16s/it]4it [00:09,  1.53s/it]5it [00:10,  1.18s/it]6it [00:10,  1.03it/s]7it [00:11,  1.19it/s]8it [00:11,  1.32it/s]9it [00:12,  1.43it/s]10it [00:12,  1.51it/s]11it [00:13,  1.58it/s]12it [00:14,  1.62it/s]13it [00:14,  1.65it/s]14it [00:15,  1.67it/s]15it [00:15,  1.68it/s]16it [00:16,  1.69it/s]17it [00:16,  1.70it/s]18it [00:17,  1.71it/s]19it [00:18,  1.71it/s]20it [00:18,  1.71it/s]21it [00:19,  1.71it/s]22it [00:19,  1.71it/s]23it [00:20,  1.70it/s]24it [00:21,  1.70it/s]25it [00:21,  1.70it/s]26it [00:22,  1.69it/s]27it [00:22,  1.69it/s]28it [00:23,  1.69it/s]29it [00:24,  1.68it/s]30it [00:24,  1.68it/s]31it [00:25,  1.68it/s]32it [00:25,  1.67it/s]33it [00:26,  1.67it/s]34it [00:27,  1.67it/s]35it [00:27,  1.67it/s]36it [00:28,  1.67it/s]37it [00:28,  1.67it/s]38it [00:34,  2.21s/it]38it [00:35,  1.08it/s]
+=== Evaluation results over 600 samples ===
+  Average PoseNet Distortion: 0.00000008
+  Average SegNet Distortion: 0.00011876
+  Submission file size: 113,426 bytes
+  Original uncompressed size: 37,545,489 bytes
+  Compression Rate: 0.00302103
+  Final score: 100*segnet_dist + √(10*posenet_dist) + 25*rate = 0.09
+Evaluation complete. Report saved to ./submissions/tcm_online_nn/report.txt

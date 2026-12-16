@@ -1,0 +1,29 @@
+/content/i-playground/comma_vcc/challenge/.venv/lib/python3.11/site-packages/torch/backends/__init__.py:46: UserWarning: Please use the new API settings to control TF32 behavior, such as torch.backends.cudnn.conv.fp32_precision = 'tf32' or torch.backends.cuda.matmul.fp32_precision = 'ieee'. Old settings, e.g, torch.backends.cuda.matmul.allow_tf32 = True, torch.backends.cudnn.allow_tf32 = True, allowTF32CuDNN() and allowTF32CuBLAS() will be deprecated after Pytorch 2.9. Please see https://pytorch.org/docs/main/notes/cuda.html#tensorfloat-32-tf32-on-ampere-and-later-devices (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:80.)
+  self.setter(val)
+[dec]    0 cnn 57609.8 B loss nan nk 1 |     16s  begin 14 rows_gpu 0 rows_tcm 1 end 1 wait_train 0 launch 0
+[dec]   25 cnn   356.3 B loss 0.068 nk 3 |     80s  begin 16 rows_gpu 10 rows_tcm 20 end 17 wait_train 5 launch 13
+[dec]   50 cnn   319.0 B loss 0.065 nk 0 |    137s  begin 17 rows_gpu 21 rows_tcm 38 end 33 wait_train 9 launch 18
+[dec]   75 cnn   498.0 B loss 0.089 nk 0 |    191s  begin 19 rows_gpu 31 rows_tcm 56 end 51 wait_train 14 launch 19
+[dec]  100 cnn   868.4 B loss 0.047 nk 0 |    245s  begin 21 rows_gpu 41 rows_tcm 75 end 67 wait_train 18 launch 21
+[dec]  125 cnn   408.3 B loss 0.113 nk 1 |    278s  begin 22 rows_gpu 51 rows_tcm 92 end 70 wait_train 18 launch 22
+[dec]  150 cnn   553.7 B loss 0.075 nk 0 |    314s  begin 24 rows_gpu 60 rows_tcm 110 end 74 wait_train 18 launch 25
+[dec]  175 cnn   521.7 B loss 0.090 nk 0 |    346s  begin 25 rows_gpu 69 rows_tcm 127 end 77 wait_train 18 launch 26
+[dec]  200 cnn   365.0 B loss 0.025 nk 0 |    378s  begin 27 rows_gpu 78 rows_tcm 144 end 80 wait_train 18 launch 26
+[dec]  225 cnn   347.3 B loss 0.102 nk 0 |    412s  begin 28 rows_gpu 88 rows_tcm 162 end 84 wait_train 18 launch 27
+[dec]  250 cnn   337.6 B loss 0.037 nk 0 |    445s  begin 30 rows_gpu 97 rows_tcm 180 end 87 wait_train 18 launch 27
+[dec]  275 cnn   393.2 B loss 0.099 nk 0 |    477s  begin 32 rows_gpu 106 rows_tcm 197 end 91 wait_train 18 launch 28
+[dec]  300 cnn   440.1 B loss 0.085 nk 0 |    510s  begin 33 rows_gpu 115 rows_tcm 215 end 94 wait_train 18 launch 29
+[dec]  325 cnn   424.4 B loss 0.065 nk 0 |    540s  begin 35 rows_gpu 122 rows_tcm 232 end 97 wait_train 18 launch 29
+[dec]  350 cnn   266.5 B loss 0.050 nk 0 |    570s  begin 36 rows_gpu 129 rows_tcm 249 end 100 wait_train 18 launch 29
+[dec]  375 cnn   256.6 B loss 0.064 nk 0 |    600s  begin 38 rows_gpu 136 rows_tcm 267 end 104 wait_train 18 launch 30
+[dec]  400 cnn   304.1 B loss 0.059 nk 0 |    629s  begin 40 rows_gpu 142 rows_tcm 283 end 107 wait_train 18 launch 30
+[dec]  425 cnn   383.4 B loss 0.109 nk 0 |    659s  begin 41 rows_gpu 149 rows_tcm 301 end 110 wait_train 18 launch 30
+[dec]  450 cnn   423.3 B loss 0.085 nk 0 |    688s  begin 43 rows_gpu 156 rows_tcm 319 end 114 wait_train 18 launch 30
+[dec]  475 cnn   461.7 B loss 0.096 nk 3 |    721s  begin 44 rows_gpu 163 rows_tcm 337 end 117 wait_train 18 launch 32
+[dec]  500 cnn   432.1 B loss 0.091 nk 4 |    751s  begin 46 rows_gpu 169 rows_tcm 354 end 120 wait_train 18 launch 33
+[dec]  525 cnn   456.8 B loss 0.102 nk 2 |    785s  begin 48 rows_gpu 176 rows_tcm 372 end 124 wait_train 18 launch 37
+[dec]  550 cnn   472.1 B loss 0.154 nk 6 |    816s  begin 49 rows_gpu 183 rows_tcm 390 end 127 wait_train 18 launch 38
+[dec]  575 cnn   456.3 B loss 0.135 nk 0 |    848s  begin 51 rows_gpu 189 rows_tcm 408 end 131 wait_train 18 launch 39
+[dec]  599 cnn   414.4 B loss 0.094 nk 1 |    878s  begin 52 rows_gpu 196 rows_tcm 425 end 134 wait_train 18 launch 40
+[dec] 600 maps in 878s (1.463 s/frame); tokens sha bb4e302afd794a98; begin 52.5 rows_gpu 195.8 rows_tcm 424.9 end 133.7 wait_train 18.1 launch 40.4
+{"frames": 600, "sec": 877.9, "sha": "bb4e302afd794a98d8d20f1fbf2790e6ca427a8a1610dc48adaf173ec85aac40", "begin": 52.5, "rows_gpu": 195.8, "rows_tcm": 424.9, "end": 133.7, "wait_train": 18.1, "launch": 40.4}

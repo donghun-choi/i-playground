@@ -1,0 +1,17 @@
+=== Evaluation config ===
+  batch_size: 16
+  device: cuda
+  num_threads: 2
+  prefetch_queue_depth: 4
+  report: submissions/tcm_online_nn/report.txt
+  seed: 1234
+  submission_dir: submissions/tcm_online_nn
+  uncompressed_dir: /content/i-playground/comma_vcc/challenge/videos
+  video_names_file: /content/i-playground/comma_vcc/challenge/public_test_video_names.txt
+=== Evaluation results over 600 samples ===
+  Average PoseNet Distortion: 0.00000008
+  Average SegNet Distortion: 0.00011876
+  Submission file size: 113,426 bytes
+  Original uncompressed size: 37,545,489 bytes
+  Compression Rate: 0.00302103
+  Final score: 100*segnet_dist + √(10*posenet_dist) + 25*rate = 0.09

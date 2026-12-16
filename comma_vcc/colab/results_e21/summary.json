@@ -1,0 +1,11 @@
+{
+  "segnet": 0.00011876,
+  "posenet": 8e-08,
+  "bytes": 113426.0,
+  "final_score_line": "Final score: 100*segnet_dist + √(10*posenet_dist) + 25*rate = 0.09",
+  "evaluate_seconds": 1166,
+  "decode_seconds": 898,
+  "raw_sha256": "e9da98070b546d92aa64a88b5d271aa27c330b4702978259f1f892e0ba9bb5ff",
+  "maps_sha256": "bb4e302afd794a98d8d20f1fbf2790e6ca427a8a1610dc48adaf173ec85aac40",
+  "score": 0.08829614480783532
+}

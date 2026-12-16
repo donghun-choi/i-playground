@@ -1,0 +1,14 @@
+[e21 01:45:02] 챌린지 master 2c1e5b2, PR #158 d5a4ab9
+[e21 01:45:02] LFS 받는 중: videos/0.mkv
+[e21 01:45:04] LFS 받는 중: models/segnet.safetensors
+[e21 01:45:06] LFS 받는 중: models/posenet.safetensors
+torch 2.9.0+cu128 | cuda 12.8 | GPU Tesla T4 | CPU x86_64
+name, driver_version, memory.total [MiB]
+Tesla T4, 580.82.07, 15360 MiB
+vCPU 2
+[e21 01:47:11] archive 113426 B, sha256 확인
+[e21 01:47:11] evaluate.sh 시작 (T4 에서 약 18분 예상)
+[e21 02:06:49] evaluate.sh 1166 s,   Final score: 100*segnet_dist + √(10*posenet_dist) + 25*rate = 0.09
+[e21 02:07:03] 토큰 스트림 96928 B 복호화 시작
+[e21 02:22:02] 토큰 맵 복호화 898 s, sha256 bb4e302afd794a98 (기대값과 같음)
+[e21 02:22:09] maps.u8.xz 528488 B (원본 (600,384,512) uint8)
