@@ -1,0 +1,8 @@
+--- /content/e21/base/encoder_params.txt	2026-12-08 02:28:02.000000000 +0000
++++ /content/e21/var/c600_m24/encoder_params.txt	2026-12-17 12:00:08.143131849 +0000
+@@ -84,4 +84,4 @@
+ pinit=0
+ fmixlr=0
+ mcsw=4
+-off=35196311805312
++off=35196295028096
