@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # (Colab VM) 1위 archive 의 carrier 만 바꿔 새 제출 폴더를 만들고 공식 evaluate.sh 를 돌린다.
-#   bash make_sub.sh NAME CARRIER_BIN      → /content/e21/sub_NAME/{report.txt,summary}
+#   bash make_sub.sh NAME CARRIER_BIN [TOKEN_STREAM]   → /content/e21/sub_NAME/{report.txt,evaluate.log}
+# TOKEN_STREAM: e21_codec.py encode 출력 (.tcm). 없으면 1위 토큰 스트림 그대로.
 # 디코더 변경은 driver_cp3.py 의 EXPECT_CARRIER (크기 확인용 상수) 한 줄뿐.
 set -euo pipefail
-NAME=$1; CAR=$2
+NAME=$1; CAR=$2; TOK=${3:-}
 E=/content/e21; CH=/content/challenge; SUB=e21_$NAME; D=$CH/submissions/$SUB
 rm -rf "$D"; mkdir -p "$D"; cp -r "$E/base/." "$D/"; rm -rf "$D/__pycache__"
 NC=$(stat -c%s "$CAR")
 sed -i "s/^EXPECT_RENDERER, EXPECT_CARRIER = 12141, 4248/EXPECT_RENDERER, EXPECT_CARRIER = 12141, $NC/" "$D/driver_cp3.py"
 grep -q "EXPECT_CARRIER = 12141, $NC" "$D/driver_cp3.py"
-cd "$D" && "$CH/.venv/bin/python" - "$E/archive.zip" "$CAR" "$D/archive.zip" <<'PY'
+cd "$D" && "$CH/.venv/bin/python" - "$E/archive.zip" "$CAR" "$D/archive.zip" "$TOK" <<'PY'
 import sys, e21_format as F
 p = F.unpack(F.read_archive(sys.argv[1]))
 car = open(sys.argv[2], 'rb').read()
+if len(sys.argv) > 4 and sys.argv[4]:
+    p['token_stream'] = open(sys.argv[4], 'rb').read()
 F.write_archive(sys.argv[3], F.pack(p['renderer'], car, p['token_stream'], nn=bool(p['flags'] & F.FLAG_NN)))
 q = F.unpack(F.read_archive(sys.argv[3]))
 assert q['carrier'] == car and q['renderer'] == p['renderer'] and q['token_stream'] == p['token_stream']
-print('archive', __import__('os').path.getsize(sys.argv[3]), 'B, carrier', len(car))
+print('archive', __import__('os').path.getsize(sys.argv[3]), 'B, carrier', len(car), 'token', len(p['token_stream']))
 PY
 mkdir -p "$E/sub_$NAME"; t0=$(date +%s)
 (cd "$CH" && uv run -q --group cu128 bash evaluate.sh --device cuda --submission-dir "./submissions/$SUB") > "$E/sub_$NAME/evaluate.log" 2>&1 || true
