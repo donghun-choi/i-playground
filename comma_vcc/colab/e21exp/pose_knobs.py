@@ -32,7 +32,9 @@ from modules import DistortionNet, posenet_sd_path, segnet_sd_path  # noqa: E402
 
 EH, EW = 384, 512
 CHUNK = 24
-DELTAS = (1, -1, 3, -3)
+DELTAS = tuple(int(v) for v in os.environ.get("DELTAS", "1,-1,3,-3").split(","))
+EXACTALL = os.environ.get("EXACTALL", "0") == "1"  # 근사 경로로 거르지 않고 모든 쌍을 정확한 경로로 잰다
+INIT = os.environ.get("INIT", "")  # 시작 knob (.npy, 같은 간격의 정수 격자)
 
 
 # ---------------------------------------------------------------- carrier 부호기 (dz_bitcoder.Decoder 의 짝, LZMA 식 carry)
@@ -166,7 +168,7 @@ def all_dist(q, exact):
     return np.concatenate([pose_dist(np.arange(s, min(s + CHUNK, 600)), x[s : s + CHUNK], exact) for s in range(0, 600, CHUNK)])
 
 
-q = q0.copy()
+q = np.load(INIT).astype(np.int64) if INIT else q0.copy()
 d_ex = all_dist(q, True)
 d_ap = all_dist(q, False)
 print(f"시작: 정확 {d_ex.mean():.4g}, 근사 {d_ap.mean():.4g} ({time.time() - T0:.0f}s)", flush=True)
@@ -178,7 +180,7 @@ for rnd in range(1, ROUNDS + 1):
             cand = q.copy()
             cand[:, k] += dl
             ap = all_dist(cand, False)
-            idx = np.flatnonzero(ap < d_ap)
+            idx = np.arange(len(q)) if EXACTALL else np.flatnonzero(ap < d_ap)
             if len(idx) == 0:
                 continue
             xc = dequant(cand, tz_step, step)
@@ -186,7 +188,7 @@ for rnd in range(1, ROUNDS + 1):
             ok = idx[ex < d_ex[idx]]
             q[ok, k] = cand[ok, k]
             d_ex[ok] = ex[ex < d_ex[idx]]
-            d_ap[ok] = ap[ok]
+            d_ap[ok] = ap[ok]  # EXACTALL 이어도 근사값은 기록만
             changed += len(ok)
         print(f"  라운드 {rnd} knob {k}: 정확 {d_ex.mean():.4g} (바뀐 쌍 누적 {changed}) {time.time() - T0:.0f}s", flush=True)
     blob = encode_carrier(head, rho, q.copy())
