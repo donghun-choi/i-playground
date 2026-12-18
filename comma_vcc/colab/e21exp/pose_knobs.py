@@ -35,6 +35,8 @@ CHUNK = 24
 DELTAS = tuple(int(v) for v in os.environ.get("DELTAS", "1,-1,3,-3").split(","))
 EXACTALL = os.environ.get("EXACTALL", "0") == "1"  # 근사 경로로 거르지 않고 모든 쌍을 정확한 경로로 잰다
 INIT = os.environ.get("INIT", "")  # 시작 knob (.npy, 같은 간격의 정수 격자)
+ZEROT = [float(v) for v in os.environ.get("ZEROT", "").split(",") if v]  # 0 쪽으로 당기기: 쌍 pose 손해 허용 한도들 (차례로, 누적)
+ZOTHER = int(os.environ.get("ZOTHER", "109106"))  # carrier 를 뺀 archive 바이트 (점수 계산용, 문맥24 토큰 기준)
 INITCAR = os.environ.get("INITCAR", "")  # 시작 knob 을 carrier 파일에서 읽는다 (같은 간격이어야 함)
 
 
@@ -203,4 +205,37 @@ for rnd in range(1, ROUNDS + 1):
     json.dump({"log": log, "pose_per_pair": d_ex.tolist()}, open(out / "pose_knobs.json", "w"))
     if changed == 0:
         break
+# ---------------------------------------------------------------- 바이트 줄이기: knob 을 0 쪽으로 한 칸씩, 쌍 pose 손해가 t 보다 작으면 받아들인다
+def score(pm, nbytes):  # seg 는 1위 렌더러 그대로 (0.00011876)
+    return 100 * 0.00011876 + float(np.sqrt(10 * pm)) + 25 * (ZOTHER + nbytes) / 37545489
+
+
+best = (score(d_ex.mean(), len(encode_carrier(head, rho, q.copy()))), "start")
+print(f"0 당기기 시작: pose {d_ex.mean():.4g}, 점수 {best[0]:.6f}", flush=True)
+for t in ZEROT:
+    changed = 0
+    for k in range(q.shape[1]):
+        nz = np.flatnonzero(q[:, k] != 0)
+        if len(nz) == 0:
+            continue
+        cand = q.copy()
+        cand[nz, k] -= np.sign(q[nz, k])
+        xc = dequant(cand, tz_step, step)
+        ex = np.concatenate([pose_dist(nz[i : i + CHUNK], xc[nz[i : i + CHUNK]], True) for i in range(0, len(nz), CHUNK)])
+        acc = ex - d_ex[nz] < t
+        ok = nz[acc]
+        q[ok, k] = cand[ok, k]
+        d_ex[ok] = ex[acc]
+        changed += len(ok)
+    blob = encode_carrier(head, rho, q.copy())
+    sc = score(d_ex.mean(), len(blob))
+    print(f"0 당기기 t={t:g}: 바뀐 {changed}, pose {d_ex.mean():.4g}, carrier {len(blob)} B, 점수 {sc:.6f} ({time.time() - T0:.0f}s)", flush=True)
+    (out / f"carrier_z{t:g}.bin").write_bytes(blob)
+    log.append({"zero_t": t, "exact": float(d_ex.mean()), "changed": changed, "carrier_bytes": len(blob), "score": sc})
+    json.dump({"log": log, "pose_per_pair": d_ex.tolist()}, open(out / "pose_knobs.json", "w"))
+    if sc < best[0]:
+        best = (sc, f"carrier_z{t:g}.bin")
+        (out / "carrier_zbest.bin").write_bytes(blob)
+if ZEROT:
+    print(f"0 당기기 최선: {best}", flush=True)
 print("끝", time.time() - T0, flush=True)
