@@ -35,6 +35,7 @@ CHUNK = 24
 DELTAS = tuple(int(v) for v in os.environ.get("DELTAS", "1,-1,3,-3").split(","))
 EXACTALL = os.environ.get("EXACTALL", "0") == "1"  # 근사 경로로 거르지 않고 모든 쌍을 정확한 경로로 잰다
 INIT = os.environ.get("INIT", "")  # 시작 knob (.npy, 같은 간격의 정수 격자)
+INITCAR = os.environ.get("INITCAR", "")  # 시작 knob 을 carrier 파일에서 읽는다 (같은 간격이어야 함)
 
 
 # ---------------------------------------------------------------- carrier 부호기 (dz_bitcoder.Decoder 의 짝, LZMA 식 carry)
@@ -169,6 +170,9 @@ def all_dist(q, exact):
 
 
 q = np.load(INIT).astype(np.int64) if INIT else q0.copy()
+if INITCAR:
+    _, rho_i, q, tz_i, st_i = decode_knobs(Path(INITCAR).read_bytes())
+    assert tz_i == tz_step and st_i == step and rho_i == rho, (tz_i, tz_step, st_i, step)
 d_ex = all_dist(q, True)
 d_ap = all_dist(q, False)
 print(f"시작: 정확 {d_ex.mean():.4g}, 근사 {d_ap.mean():.4g} ({time.time() - T0:.0f}s)", flush=True)
