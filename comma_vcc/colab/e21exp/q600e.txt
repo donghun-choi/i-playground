@@ -1,0 +1,13 @@
+c600_m24_hb22 M:24 P:hb=22
+c600_m24_hb23 M:24 P:hb=23
+c600_m24_re M:24
+c600_m24_apmr6 M:24 P:apmr=6
+c600_m24_apmr8 M:24 P:apmr=8
+c600_m24_w032 M:24 P:w0=32
+c600_m24_w048 M:24 P:w0=48
+c600_m24_mlr2 M:24 P:mlr=2
+c600_m24_mlr4 M:24 P:mlr=4
+c600_m24_ld2 M:24 P:ld=2
+c600_m24_ld4 M:24 P:ld=4
+c600_m24_lr18 M:24 P:lr=18
+c600_m24_lr22 M:24 P:lr=22
