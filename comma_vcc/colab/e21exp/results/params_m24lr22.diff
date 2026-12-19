@@ -1,0 +1,15 @@
+--- /content/e21/base/encoder_params.txt	2026-12-08 02:28:02.000000000 +0000
++++ /content/e21/var/c600_m24_lr22/encoder_params.txt	2026-12-19 09:58:37.579088781 +0000
+@@ -1,5 +1,5 @@
+ stage=5
+-lr=20
++lr=22
+ limit=1023
+ bin=1
+ hb=21
+@@ -84,4 +84,4 @@
+ pinit=0
+ fmixlr=0
+ mcsw=4
+-off=35196311805312
++off=35196295028096
