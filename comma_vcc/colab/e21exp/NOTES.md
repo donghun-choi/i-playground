@@ -38,6 +38,7 @@ Colab: 종량제, GPU 세션 1개만, T4 1.32 단위/시간. 클라이언트 활
 | TCM 600장 문맥24 + lr=24 / 26 | 97,193 / 97,161 B — 손해 (lr=22 가 꼭짓점) |
 | 문맥24+lr=22 토큰 + carrier_tz2y 공식 evaluate.sh (T4) | 1차: 렌더러 디더 (dz_dither._pick) 에서 CUDA OOM 으로 177 s 에 실패 (예약만 되고 빈 6.25 GiB → 단편화, 디코드·렌더 스레드 겹침). 2차: 통과 — 113,245 B, seg 0.00011876 그대로, 토큰 sha OK, 디코드 909 s / 전체 969 s. 점수 0.088118 ← 현재 최선. 토큰 맵이 같아도 메모리 최고점은 타이밍에 따라 달라진다 → 1위 코드 자체의 위험 (PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True 같은 완화 검토) |
 | TCM 600장 문맥24 + lr=21 / 23 | 97,213 / 96,960 B — 손해. lr=22 만 튀어나온 점 (지형이 울퉁불퉁: 한 칸에 ±100~400 B) |
+| OOM 완화판 (inflate.sh 에 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True) 공식 evaluate.sh | 통과: 113,245 B, seg 그대로, 토큰 sha OK, 디코드 1,038 s / 전체 1,113 s. 제출 폴더 results/final/e21_m24lr22x (SUBMIT.md) |
 | tz×1.5 넓은 재피팅 2라운드 (±1·±2) | pose 6.776e-8, carrier 4,210 B → 점수 0.088152 (tz2x 0.088151 과 거의 같음). results/carrier_tz15x.bin |
 | 렌더러 텐서별 간격 ×1.5·×2 (재학습 없음) | 본 텐서 전부 손해 (+0.0003 ~ +0.012). seg 가 간격에 매우 민감 |
 

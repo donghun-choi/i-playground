@@ -10,8 +10,7 @@
 - **주의: PR #160 (darskkaa_nx, 12-16, 열려 있음)** 이 자체 보고한 값은 seg 0.00004194, 96,386 B, 점수 0.0692.
   CI 평가 댓글은 아직 없다. 이게 확인되면 우리 0.0881 은 1위가 아니다.
 - 남은 위험: 첫 공식 평가가 렌더러에서 CUDA OOM 으로 한 번 실패했다 (재시도는 통과). 1위 코드의 렌더러에서 난 것.
-  오늘 밤 (토론토 00:00) `inflate.sh` 에 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 를 넣은 판으로 다시 평가한다.
-  결과는 아래 "오늘 밤 결과" 에 채운다.
+  `inflate.sh` 에 `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` 를 넣은 판으로 다시 평가해 통과했다 (4번).
 
 ## 1. 1위 (#158) 대비 바뀐 것 (PR 설명을 직접 쓸 때 참고)
 
@@ -20,7 +19,7 @@
 | 토큰 스트림 | 같은 1위 인코더 (TCM + 온라인 CNN) 로 다시 인코드. 파라미터 `lr=20→22`, off 마스크에서 문맥 24 켜기 | 96,928 → 96,808 B. 디코드된 토큰 맵은 똑같다 (sha bb4e302a…) |
 | carrier (pose knob) | 600쌍 × 9 knob 을 평가 경로 (디더 → uint8 → bilinear 축소 → PoseNet) 로 다시 맞춤. tz 간격 ×2, 모든 쌍 정확 경로 탐욕 재조정 (pose_knobs.py) | 4,248 → 4,187 B, pose 7.795e-8 → 7.007e-8 |
 | `driver_cp3.py` | `EXPECT_CARRIER = 4248 → 4187` (carrier 크기 확인 상수) 한 줄 | 디코더 동작은 그대로 |
-| `inflate.sh` | (오늘 밤 결과가 좋으면) `export PYTORCH_CUDA_ALLOC_CONF=...expandable_segments:True` 한 줄 | 수치 그대로, GPU 메모리 단편화 OOM 완화 |
+| `inflate.sh` | `export PYTORCH_CUDA_ALLOC_CONF=...expandable_segments:True` 한 줄 | 수치 그대로, GPU 메모리 단편화 OOM 완화 |
 | 렌더러 | 그대로 | seg 0.00011876 그대로 |
 
 디코더 쪽은 인코더 파라미터를 스트림 헤더에서 읽으므로 `lr`·off 마스크가 바뀌어도 코드 수정이 없다.
@@ -28,7 +27,7 @@ PR #158 코드는 MIT 라이선스다. 폴더의 `NOTICE.txt` 를 지우지 말�
 
 ## 2. 받을 파일
 
-오늘 밤 큐 (`night15.sh`) 가 평가한 폴더를 그대로 묶어 `results/final/` 에 커밋해 둔다.
+`night15.sh` 가 평가한 폴더를 그대로 묶어 `results/final/` 에 커밋해 두었다.
 
 ```
 comma_vcc/colab/e21exp/results/final/e21_m24lr22x/
@@ -93,7 +92,17 @@ git push -u origin <제출이름>
 3. 제출 후 github-actions 봇이 평가 댓글을 단다. 점수·크기가 report.txt 와 같은지 본다.
    OOM 으로 실패하면 그 로그를 보고 다시 판단한다.
 
-## 4. 오늘 밤 결과 (채울 예정)
+## 4. OOM 완화판 결과 (2026-12-20 03:55 UTC, T4 공식 evaluate.sh)
 
-- OOM 완화판 공식 평가: (대기)
-- 채택 여부: (대기)
+- `inflate.sh` 12번째 줄: `export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"`
+- 결과: **통과**. 113,245 B, SegNet 0.00011876, PoseNet 0.00000007 (정확값 7.007e-8), 토큰 sha256 bb4e302a… OK
+- 시간: 디코드 1,038 s, 전체 1,113 s (줄 없는 판 2차 969 s, 예전 평가들 974–1,070 s). 한도 1,800 s 까지 약 690 s 여유
+- 점수: 0.088118 (봇 표시는 0.09 로 반올림)
+- **채택**: 이 판을 제출한다. OOM 은 가끔 나는 것이라 한 번 통과로 다 막았다고 단정은 못 하지만,
+  실패 로그의 원인 ("reserved but unallocated" 6.25 GiB = 메모리 단편화) 을 바로 겨냥하는 설정이고 수치에는 영향이 없다.
+- 폴더: `results/final/e21_m24lr22x/` (평가한 그대로)
+  - `archive.zip` sha256 `aa1232d130a652734b095710a778d53a1d714e97c6bd83cb80abf31e1c6b69a8`
+    (안의 carrier = results/carrier_tz2y.bin, 토큰 = results/tokens_m24lr22.tcm 과 바이트 단위로 같음을 확인)
+  - `driver_cp3.py` 54번째 줄 `EXPECT_RENDERER, EXPECT_CARRIER = 12141, 4187`
+  - `encoder_params.txt` 는 1위 원본 (lr=20) 그대로, 실제 토큰을 만든 값은 `encoder_params_used.txt` (lr=22, off=35196295028096)
+- 이 폴더를 3-2 단계에서 그대로 복사하면 된다. 줄 없는 판을 원하면 `inflate.sh` 12번째 줄만 지운다 (2차 평가 통과, 969 s).

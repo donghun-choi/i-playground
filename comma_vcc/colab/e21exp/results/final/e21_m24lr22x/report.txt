@@ -1,0 +1,17 @@
+=== Evaluation config ===
+  batch_size: 16
+  device: cuda
+  num_threads: 2
+  prefetch_queue_depth: 4
+  report: submissions/e21_m24lr22x/report.txt
+  seed: 1234
+  submission_dir: submissions/e21_m24lr22x
+  uncompressed_dir: /content/challenge/videos
+  video_names_file: /content/challenge/public_test_video_names.txt
+=== Evaluation results over 600 samples ===
+  Average PoseNet Distortion: 0.00000007
+  Average SegNet Distortion: 0.00011876
+  Submission file size: 113,245 bytes
+  Original uncompressed size: 37,545,489 bytes
+  Compression Rate: 0.00301621
+  Final score: 100*segnet_dist + √(10*posenet_dist) + 25*rate = 0.09
