@@ -1,0 +1,95 @@
+{
+ "frames": 600,
+ "total_bytes_from_bits": 87823.4,
+ "hist": {
+  "2": {
+   "pixels": 88371,
+   "bits": 346417.2,
+   "score_ub": 0.04608
+  },
+  "4": {
+   "pixels": 28590,
+   "bits": 178626.9,
+   "score_ub": 0.009369
+  },
+  "6": {
+   "pixels": 11189,
+   "bits": 94350.4,
+   "score_ub": 0.001632
+  },
+  "8": {
+   "pixels": 4627,
+   "bits": 49272.6,
+   "score_ub": -0.000179
+  },
+  "10": {
+   "pixels": 2097,
+   "bits": 26764.4,
+   "score_ub": -0.00045
+  },
+  "12": {
+   "pixels": 1004,
+   "bits": 14853.2,
+   "score_ub": -0.000385
+  },
+  "16": {
+   "pixels": 262,
+   "bits": 4775.3,
+   "score_ub": -0.000175
+  },
+  "20": {
+   "pixels": 36,
+   "bits": 794.1,
+   "score_ub": -3.6e-05
+  },
+  "30": {
+   "pixels": 1,
+   "bits": 32.1,
+   "score_ub": -2e-06
+  }
+ },
+ "variants": {
+  "cnn8": {
+   "file": "rd/maps_cnn8.u8",
+   "flips": 4512,
+   "seg_cost": 0.003825,
+   "saved_bytes_ub": 6024.4,
+   "score_ub": -0.000187
+  },
+  "cnn10": {
+   "file": "rd/maps_cnn10.u8",
+   "flips": 2070,
+   "seg_cost": 0.001755,
+   "saved_bytes_ub": 3306.6,
+   "score_ub": -0.000447
+  },
+  "cnn12": {
+   "file": "rd/maps_cnn12.u8",
+   "flips": 995,
+   "seg_cost": 0.000843,
+   "saved_bytes_ub": 1841.8,
+   "score_ub": -0.000383
+  },
+  "cnn16": {
+   "file": "rd/maps_cnn16.u8",
+   "flips": 262,
+   "seg_cost": 0.000222,
+   "saved_bytes_ub": 596.9,
+   "score_ub": -0.000175
+  },
+  "sp10": {
+   "file": "rd/maps_sp10.u8",
+   "flips": 1280,
+   "seg_cost": 0.001085,
+   "saved_bytes_ub": 2040.8,
+   "score_ub": -0.000274
+  },
+  "sp14": {
+   "file": "rd/maps_sp14.u8",
+   "flips": 312,
+   "seg_cost": 0.000264,
+   "saved_bytes_ub": 648.4,
+   "score_ub": -0.000167
+  }
+ }
+}

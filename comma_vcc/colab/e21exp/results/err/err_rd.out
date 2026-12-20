@@ -1,0 +1,44 @@
+/content/challenge/frame_utils.py:232: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:206.)
+  frames = torch.from_numpy(mm)  # (N, H, W, C), shares mmap memory
+DaliVideoDataset on rank 0 with 1 files.
+TensorVideoDataset on rank 0 with 1 files.
+{
+ "pairs": 600,
+ "seg_dist": 0.00013563368055555556,
+ "tok_vs_ref_px": 23899,
+ "tok_vs_comp_px": 28466,
+ "err_px": 16000,
+ "err_px_per_frame": 26.666666666666668,
+ "err_by_ref_class": [
+  5643,
+  4502,
+  2961,
+  2227,
+  667
+ ],
+ "err_by_comp_class": [
+  7250,
+  2975,
+  2609,
+  2597,
+  569
+ ],
+ "err_per_frame_q": {
+  "0.5": 24.0,
+  "0.9": 42.0,
+  "0.99": 68.01999999999998,
+  "1.0": 148.0
+ },
+ "err_frames_top10": [
+  517,
+  522,
+  510,
+  519,
+  523,
+  515,
+  518,
+  496,
+  540,
+  542
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "variant": "sp10",
+ "flips": 1280,
+ "flips_already_err_in_base": 84,
+ "base_err": 14010,
+ "rd_err": 16000,
+ "flips_err_in_rd": 502,
+ "nonflip_err_change": 1572
+}
