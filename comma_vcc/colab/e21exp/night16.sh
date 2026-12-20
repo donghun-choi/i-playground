@@ -31,6 +31,6 @@ print('BEST', best[0], best[1])
 PY
 B=$(awk '/^BEST/{print $2}' rd_pick.out)
 if [ -n "$B" ]; then
-  bash make_sub.sh rd_$B /content/e21/results/carrier_tz2y.bin var/c600_rd_$B/out.tcm rd/maps_$B.u8 > sub_rd.out 2>&1
+  bash make_sub.sh rd_$B /content/e21/results/carrier_tz2y.bin /content/e21/var/c600_rd_$B/out.tcm /content/e21/rd/maps_$B.u8   # (실행 때는 상대 경로였어서 실패 — 고침) > sub_rd.out 2>&1
 fi
 echo NIGHT16_DONE > night16.done
