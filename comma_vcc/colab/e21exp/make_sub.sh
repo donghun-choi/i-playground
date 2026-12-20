@@ -33,5 +33,5 @@ mkdir -p "$E/sub_$NAME"; t0=$(date +%s)
 t1=$(date +%s)
 cp "$D/report.txt" "$E/sub_$NAME/report.txt" 2>/dev/null || true
 echo "$((t1 - t0))" > "$E/sub_$NAME/seconds.txt"
-rm -rf "$D/inflated" "$D/archive"
+rm -rf "$D/archive"; [ "${KEEP_INFLATED:-1}" = 1 ] || rm -rf "$D/inflated"   # errmap.py 가 inflated 를 쓴다
 echo "SUB_DONE $NAME $((t1 - t0))s"; tail -5 "$E/sub_$NAME/report.txt" 2>/dev/null || tail -20 "$E/sub_$NAME/evaluate.log"
