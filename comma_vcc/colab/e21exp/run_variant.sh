@@ -8,9 +8,29 @@ E=/content/e21
 NAME="${1:?NAME}"; shift
 V="$E/var/$NAME"
 mkdir -p "$E/var" && rm -rf "$V" && cp -r "$E/base" "$V"
-# 인자: "P:key=value" = encoder_params.txt 값 바꾸기, "M:k" = off 마스크 비트 k 뒤집기, 나머지 = e21_codec.py 에 sed 식
+# 인자: "P:key=value" = encoder_params.txt 값 바꾸기, "M:k" = off 마스크 비트 k 뒤집기,
+#       "T:파일" = 토큰 맵 바꾸기 (N*384*512 uint8), "D:1" = 픽셀별 부호 길이 (bits.i16, Q4 비트) 와 CNN argmax (amax.u8) 저장,
+#       나머지 = e21_codec.py 에 sed 식
+TOKENS="$E/maps.u8"
 for expr in "$@"; do
   case "$expr" in
+    T:*) TOKENS="${expr#T:}"; [ -f "$TOKENS" ] || { echo "토큰 파일 없음 $TOKENS" >&2; exit 1; } ;;
+    D:*) python3 - "$V/e21_codec.py" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+for old, new in [
+    ("    cbufs = [np.empty((H, W), np.uint8) for _ in range(5)]\n",
+     "    cbufs = [np.empty((H, W), np.uint8) for _ in range(5)]\n    _bf = open('bits.i16', 'wb'); _af = open('amax.u8', 'wb')\n"),
+    ("        _ok(lib.tcm_get_bits(X, _p(bits, ctypes.c_int16)), f'get_bits {t}')\n",
+     "        _ok(lib.tcm_get_bits(X, _p(bits, ctypes.c_int16)), f'get_bits {t}')\n        bits.tofile(_bf); probs.argmax(-1).astype(np.uint8).tofile(_af)\n"),
+    ("    _ok(lib.tcm_finish_stream(X), 'finish_stream')\n",
+     "    _ok(lib.tcm_finish_stream(X), 'finish_stream')\n    _bf.close(); _af.close()\n"),
+]:
+    assert old in s, old
+    s = s.replace(old, new, 1)
+open(p, 'w').write(s)
+PY
+    ;;
     P:*|M:*) python3 - "$V/encoder_params.txt" "$expr" <<'PY'
 import sys
 path, arg = sys.argv[1], sys.argv[2]
@@ -31,7 +51,7 @@ diff -u "$E/base/encoder_params.txt" "$V/encoder_params.txt" > "$V/params.diff" 
 diff -u "$E/base/e21_codec.py" "$V/e21_codec.py" > "$V/patch.diff" || true
 t0=$(date +%s)
 (cd "$V" && TCM_LIB="$E/tcm_row.so" /content/challenge/.venv/bin/python e21_codec.py encode --frames "${FRAMES:-600}" \
-   --tokens "$E/maps.u8" --params encoder_params.txt --out out.tcm --log enc.log --device cuda) > "$V/run.log" 2>&1
+   --tokens "$TOKENS" --params encoder_params.txt --out out.tcm --log enc.log --device cuda) > "$V/run.log" 2>&1
 t1=$(date +%s)
 python3 - "$V" "$NAME" "$((t1 - t0))" <<'EOF'
 import json, os, sys

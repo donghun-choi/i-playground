@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # (Colab VM) 1위 archive 의 carrier 만 바꿔 새 제출 폴더를 만들고 공식 evaluate.sh 를 돌린다.
-#   bash make_sub.sh NAME CARRIER_BIN [TOKEN_STREAM]   → /content/e21/sub_NAME/{report.txt,evaluate.log}
+#   bash make_sub.sh NAME CARRIER_BIN [TOKEN_STREAM] [TOKEN_MAP]   → /content/e21/sub_NAME/{report.txt,evaluate.log}
 # TOKEN_STREAM: e21_codec.py encode 출력 (.tcm). 없으면 1위 토큰 스트림 그대로.
-# 디코더 변경은 driver_cp3.py 의 EXPECT_CARRIER (크기 확인용 상수) 한 줄뿐.
+# TOKEN_MAP: 그 스트림을 만든 토큰 맵 (원래 맵과 다를 때만) → driver_cp3.py 의 EXPECT_TOKEN (sha256 확인용 상수) 를 바꾼다.
+# 디코더 변경은 driver_cp3.py 의 확인용 상수 (EXPECT_CARRIER, EXPECT_TOKEN) 뿐.
 set -euo pipefail
 NAME=$1; CAR=$2; TOK=${3:-}
 E=/content/e21; CH=/content/challenge; SUB=e21_$NAME; D=$CH/submissions/$SUB
@@ -10,6 +11,12 @@ rm -rf "$D"; mkdir -p "$D"; cp -r "$E/base/." "$D/"; rm -rf "$D/__pycache__"
 NC=$(stat -c%s "$CAR")
 sed -i "s/^EXPECT_RENDERER, EXPECT_CARRIER = 12141, 4248/EXPECT_RENDERER, EXPECT_CARRIER = 12141, $NC/" "$D/driver_cp3.py"
 grep -q "EXPECT_CARRIER = 12141, $NC" "$D/driver_cp3.py"
+TOKMAP=${4:-}
+if [ -n "$TOKMAP" ]; then
+  TSHA=$(sha256sum "$TOKMAP" | cut -d' ' -f1)
+  sed -i "s/^EXPECT_TOKEN = \".*\"/EXPECT_TOKEN = \"$TSHA\"/" "$D/driver_cp3.py"
+  grep -q "^EXPECT_TOKEN = \"$TSHA\"" "$D/driver_cp3.py"
+fi
 cd "$D" && "$CH/.venv/bin/python" - "$E/archive.zip" "$CAR" "$D/archive.zip" "$TOK" <<'PY'
 import sys, e21_format as F
 p = F.unpack(F.read_archive(sys.argv[1]))

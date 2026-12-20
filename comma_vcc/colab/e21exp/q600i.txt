@@ -1,0 +1,6 @@
+c600_rd_cnn10 M:24 P:lr=22 T:/content/e21/rd/maps_cnn10.u8
+c600_rd_cnn12 M:24 P:lr=22 T:/content/e21/rd/maps_cnn12.u8
+c600_rd_cnn8 M:24 P:lr=22 T:/content/e21/rd/maps_cnn8.u8
+c600_rd_cnn16 M:24 P:lr=22 T:/content/e21/rd/maps_cnn16.u8
+c600_rd_sp10 M:24 P:lr=22 T:/content/e21/rd/maps_sp10.u8
+c600_rd_sp14 M:24 P:lr=22 T:/content/e21/rd/maps_sp14.u8
