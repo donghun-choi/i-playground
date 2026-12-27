@@ -1,0 +1,4 @@
+DaliVideoDataset on rank 0 with 1 files.
+GT seg (600, 384, 512), 렌더러 dilation (1, 1, 2, 4) → (1, 1, 2, 4), 새 텐서 0 (23s)
+시작: 불일치 0.00023958 (28262 px), 렌더러 12141 B (1위 12141 B) 93s
+끝 (93s)
