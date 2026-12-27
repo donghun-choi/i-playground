@@ -4,7 +4,7 @@ S=/tmp/claude-0/s/670686015110/scratchpad; export PYTHON_KEYRING_BACKEND=keyring
 DONEFILE=$1; JOB=${JOB:-night3}; mkdir -p $S/work/fetch
 while true; do
   out=$(printf '%s\n' 'import subprocess, os' \
-    'subprocess.run("cd /content/e21 && tar czf /content/out.tgz --ignore-failed-read $(ls -d *.out pk_*/*.json pk_*/carrier_r*.bin sub_*/report.txt sub_*/seconds.txt sub_*/evaluate.log rsteps/*.json setup.log 2>/dev/null)", shell=True)' \
+    'subprocess.run("cd /content/e21 && tar czf /content/out.tgz --ignore-failed-read $(ls -d *.out pk_*/*.json pk_*/carrier_r*.bin rg_*/grow.json sub_*/report.txt sub_*/seconds.txt sub_*/evaluate.log rsteps/*.json setup.log 2>/dev/null)", shell=True)' \
     'L="/content/e21/setup.log"' \
     "if os.path.exists(L) and 'setup OK' in open(L).read() and not os.path.exists('/content/e21/$JOB.out'): subprocess.Popen('cd /content/e21 && bash $JOB.sh > $JOB.out 2>&1', shell=True, start_new_session=True); print('LAUNCHED')" \
     "print('DONE' if os.path.exists('/content/e21/$DONEFILE') else 'RUN')" | timeout 200 $C exec -s e21 --timeout 120 2>&1)

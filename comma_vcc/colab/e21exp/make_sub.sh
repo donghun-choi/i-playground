@@ -9,24 +9,28 @@ NAME=$1; CAR=$2; TOK=${3:-}
 E=/content/e21; CH=/content/challenge; SUB=e21_$NAME; D=$CH/submissions/$SUB
 rm -rf "$D"; mkdir -p "$D"; cp -r "$E/base/." "$D/"; rm -rf "$D/__pycache__"
 NC=$(stat -c%s "$CAR")
-sed -i "s/^EXPECT_RENDERER, EXPECT_CARRIER = 12141, 4248/EXPECT_RENDERER, EXPECT_CARRIER = 12141, $NC/" "$D/driver_cp3.py"
-grep -q "EXPECT_CARRIER = 12141, $NC" "$D/driver_cp3.py"
+REND=${REND:-}   # 환경변수: 바꿀 렌더러 (1위 형식 .bin, renderer_grow.py 출력). 없으면 1위 렌더러
+NR=12141; [ -n "$REND" ] && NR=$(stat -c%s "$REND")
+sed -i "s/^EXPECT_RENDERER, EXPECT_CARRIER = 12141, 4248/EXPECT_RENDERER, EXPECT_CARRIER = $NR, $NC/" "$D/driver_cp3.py"
+grep -q "EXPECT_RENDERER, EXPECT_CARRIER = $NR, $NC" "$D/driver_cp3.py"
 TOKMAP=${4:-}
 if [ -n "$TOKMAP" ]; then
   TSHA=$(sha256sum "$TOKMAP" | cut -d' ' -f1)
   sed -i "s/^EXPECT_TOKEN = \".*\"/EXPECT_TOKEN = \"$TSHA\"/" "$D/driver_cp3.py"
   grep -q "^EXPECT_TOKEN = \"$TSHA\"" "$D/driver_cp3.py"
 fi
-cd "$D" && "$CH/.venv/bin/python" - "$E/archive.zip" "$CAR" "$D/archive.zip" "$TOK" <<'PY'
+cd "$D" && "$CH/.venv/bin/python" - "$E/archive.zip" "$CAR" "$D/archive.zip" "$TOK" "$REND" <<'PY'
 import sys, e21_format as F
 p = F.unpack(F.read_archive(sys.argv[1]))
 car = open(sys.argv[2], 'rb').read()
 if len(sys.argv) > 4 and sys.argv[4]:
     p['token_stream'] = open(sys.argv[4], 'rb').read()
+if len(sys.argv) > 5 and sys.argv[5]:
+    p['renderer'] = open(sys.argv[5], 'rb').read()
 F.write_archive(sys.argv[3], F.pack(p['renderer'], car, p['token_stream'], nn=bool(p['flags'] & F.FLAG_NN)))
 q = F.unpack(F.read_archive(sys.argv[3]))
 assert q['carrier'] == car and q['renderer'] == p['renderer'] and q['token_stream'] == p['token_stream']
-print('archive', __import__('os').path.getsize(sys.argv[3]), 'B, carrier', len(car), 'token', len(p['token_stream']))
+print('archive', __import__('os').path.getsize(sys.argv[3]), 'B, renderer', len(p['renderer']), 'carrier', len(car), 'token', len(p['token_stream']))
 PY
 mkdir -p "$E/sub_$NAME"; t0=$(date +%s)
 (cd "$CH" && uv run -q --group cu128 bash evaluate.sh --device cuda --submission-dir "./submissions/$SUB") > "$E/sub_$NAME/evaluate.log" 2>&1 || true
