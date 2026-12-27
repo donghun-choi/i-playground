@@ -10,7 +10,8 @@
 
     python renderer_grow.py <1위 코드> <챌린지> <토큰 maps.u8> <archive.zip> <출력 디렉터리>
 환경변수: ADD (덧붙일 dilation, 예 "8" / "8,16" / "" = 덧붙이지 않고 기존만 다듬기), EPOCHS (기본 8),
-         LR_NEW (새 블록, 기본 1e-3), LR_OLD (기존, 기본 0 = 고정), TAU ("0.06,0.02"), SEED, BS (기본 4)
+         LR_NEW (새 블록, 기본 1e-3), LR_OLD (기존, 기본 0 = 고정), TAU ("0.06,0.02"), SEED, BS (기본 4),
+         LOSS (sig / ce), DIRECT=1 (학습 경로 불일치도 잰다)
 출력: grow.json (에폭별 seg·바이트·점수 변화), renderer_best.bin, archive_best.zip (렌더러만 바꾼 archive)
 """
 
@@ -33,6 +34,8 @@ LR_OLD = float(os.environ.get("LR_OLD", "0"))
 TAU0, TAU1 = (float(v) for v in os.environ.get("TAU", "0.06,0.02").split(","))
 SEED = int(os.environ.get("SEED", "0"))
 BS = int(os.environ.get("BS", "4"))
+DIRECT = os.environ.get("DIRECT", "0") == "1"  # 정확한 경로와 학습 경로 (디더 없이) 의 불일치를 같이 잰다
+LOSS = os.environ.get("LOSS", "sig")  # sig: sigmoid(-margin/τ), ce: 교차 엔트로피
 sys.path[:0] = [BASE, CH, str(Path(__file__).resolve().parent)]
 import driver_cp3 as D  # noqa: E402
 import dz_bitcoder as BC  # noqa: E402
@@ -144,12 +147,17 @@ def exact_eval(q):
     R.load_state_dict({n: torch.from_numpy(q[n].astype(np.float32) * float(steps[i])) for i, (n, _) in enumerate(shapes)})
     R = R.eval().to(dev)
     dither = D.dz_dither.Dither(dev)
-    per = []
+    per, direct = [], 0
     for s in range(0, 600, 8):
         tok = maps[s : s + 8].long().to(dev)
-        master = dither.full(R(tok, torch.arange(s, min(s + 8, 600), device=dev))).float()
+        img = R(tok, torch.arange(s, min(s + 8, 600), device=dev))
+        master = dither.full(img).float()
         view = F.interpolate(master, size=(EH, EW), mode="bilinear")
         per += (net.segnet(view).argmax(1) != gt[s : s + 8]).sum((1, 2)).tolist()
+        if DIRECT:  # 학습 경로 (디더·uint8·축소 없이 렌더 출력 그대로) 의 불일치
+            direct += (net.segnet(img).argmax(1) != gt[s : s + 8]).sum().item()
+    if DIRECT:
+        print(f"  [경로 비교] 정확한 경로 {sum(per)} px / 학습 경로 (렌더 출력 그대로) {direct} px", flush=True)
     return sum(per) / (600 * EH * EW), per
 
 
@@ -185,7 +193,7 @@ if EPOCHS and groups:
             true = logits.gather(1, y[:, None])[:, 0]
             other = logits.scatter(1, y[:, None], -1e4).amax(1)
             tau = TAU0 + (TAU1 - TAU0) * step / max(nstep - 1, 1)
-            loss = torch.sigmoid(-(true - other) / tau).mean()
+            loss = torch.sigmoid(-(true - other) / tau).mean() if LOSS == "sig" else F.cross_entropy(logits, y)
             opt.zero_grad()
             loss.backward()
             opt.step()
